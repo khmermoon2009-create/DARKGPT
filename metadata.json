@@ -1,0 +1,8 @@
+{
+  "name": "DarkRed Terminal",
+  "description": "Multi-region deployment and hosting command platform with GitHub/GitLab OAuth, mobile drag-and-drop uploads, 2FA security, real-time logs, SSL management, and observability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
