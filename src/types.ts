@@ -8,7 +8,7 @@ export type ServiceType =
   | 'private_service'
   | 'background_worker';
 export type ServiceRuntime = 'Node' | 'Python 3' | 'Go' | 'Rust' | 'Docker' | 'Static';
-export type ComputePlan = 'Free' | 'Starter' | 'Standard' | 'Pro';
+export type ComputePlan = 'Free' | 'Starter' | 'Standard' | 'Pro' | 'Unlimited';
 
 export type DeploymentStatus =
   | 'queued'
@@ -23,7 +23,7 @@ export interface Workspace {
   id: string;
   name: string;
   slug: string;
-  plan: 'Free' | 'Team' | 'Enterprise';
+  plan: 'Free' | 'Team' | 'Enterprise' | 'Unlimited';
   createdAt: string;
   createdBy: string;
 }
