@@ -207,11 +207,13 @@ export const DomainsSslView: React.FC<DomainsSslViewProps> = ({
                     )}
                     <span className="text-zinc-500">·</span>
                     <span className="text-zinc-400">{dom.sslIssuer}</span>
-                    {dom.expiresAt && (
+                    {dom.sslStatus === 'active' && (
                       <>
                         <span className="text-zinc-500">·</span>
-                        <span className="font-mono text-zinc-400 tabular-nums">
-                          Renews {new Date(dom.expiresAt).toLocaleDateString()}
+                        <span className="font-mono text-emerald-400 tabular-nums">
+                          {dom.expiresAt
+                            ? `Renews ${new Date(dom.expiresAt).toLocaleDateString()}`
+                            : 'Perpetual Auto-Renew · Never Expires'}
                         </span>
                       </>
                     )}

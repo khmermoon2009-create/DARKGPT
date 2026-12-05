@@ -372,8 +372,8 @@ export const AnalyticsMonitoringView: React.FC<AnalyticsMonitoringViewProps> = (
                         disabled={savingRegion === reg.id}
                         onClick={() =>
                           handleRegionUpdate(reg.id, {
-                            vcpuAllocated: Math.min(64, reg.vcpuAllocated + 4),
-                            memoryGbAllocated: Math.min(256, reg.memoryGbAllocated + 8),
+                            vcpuAllocated: Math.min(256, reg.vcpuAllocated + 4),
+                            memoryGbAllocated: Math.min(1024, reg.memoryGbAllocated + 8),
                           })
                         }
                         className="px-2 py-1 rounded border border-zinc-800 hover:bg-zinc-800 text-zinc-200 cursor-pointer"
@@ -411,8 +411,8 @@ export const AnalyticsMonitoringView: React.FC<AnalyticsMonitoringViewProps> = (
                         disabled={savingRegion === reg.id}
                         onClick={() =>
                           handleRegionUpdate(reg.id, {
-                            dbReadReplicas: Math.min(8, reg.dbReadReplicas + 1),
-                            dbPoolMax: Math.min(500, reg.dbPoolMax + 20),
+                            dbReadReplicas: Math.min(64, reg.dbReadReplicas + 1),
+                            dbPoolMax: Math.min(10000, reg.dbPoolMax + 50),
                           })
                         }
                         className="px-2 py-1 rounded border border-zinc-800 hover:bg-zinc-800 text-zinc-200 cursor-pointer"

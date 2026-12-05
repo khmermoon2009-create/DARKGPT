@@ -241,7 +241,11 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
                 onClick={() => setShowUpgradePanel((v) => !v)}
                 className="inline-flex items-center gap-1 text-[#EF4444] hover:text-red-300 font-medium cursor-pointer"
               >
-                <span>Upgrade your instance</span>
+                <span>
+                  {service.plan === 'Unlimited'
+                    ? 'Unlimited · No Expired Active (Manage plan)'
+                    : 'Upgrade to Unlimited (No Expired)'}
+                </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -360,10 +364,10 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
               <Server className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>
                 {runtime?.status === 'running'
-                  ? `Live Node Runtime · Port :${runtime.port} (${runtime.entryFile || 'server'})`
+                  ? `Live Node Runtime · Port :${runtime.port} · Never Expires`
                   : runtime?.hasDistBundle
-                  ? 'Live Built Production Bundle (dist/)'
-                  : 'Live Hosted Chrome URL'}
+                  ? 'Live Built Production Bundle (dist/) · Never Expires'
+                  : 'Live Hosted Chrome URL · Never Expires'}
               </span>
             </div>
             <a
@@ -449,8 +453,8 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
 
         {/* Compute Plan Upgrade Selector */}
         {showUpgradePanel && (
-          <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-4 gap-3">
-            {(['Free', 'Starter', 'Standard', 'Pro'] as const).map((plan) => (
+          <div className="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-5 gap-3">
+            {(['Unlimited', 'Pro', 'Standard', 'Starter', 'Free'] as const).map((plan) => (
               <button
                 key={plan}
                 type="button"
@@ -464,7 +468,9 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
               >
                 <div className="text-xs font-semibold text-white">{plan}</div>
                 <div className="text-[11px] text-zinc-400 mt-1">
-                  {plan === 'Free'
+                  {plan === 'Unlimited'
+                    ? 'No Limits · Zero Sleep · Never Expires'
+                    : plan === 'Free'
                     ? '512 MB RAM · Shared CPU'
                     : plan === 'Starter'
                     ? 'Zero Downtime · SSH · 1 GB RAM'

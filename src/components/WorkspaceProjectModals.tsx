@@ -18,7 +18,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   onCreated,
 }) => {
   const [name, setName] = useState('');
-  const [plan, setPlan] = useState<Workspace['plan']>('Team');
+  const [plan, setPlan] = useState<Workspace['plan']>('Unlimited');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,9 +85,10 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
               onChange={(e) => setPlan(e.target.value as Workspace['plan'])}
               className="w-full px-3.5 py-2.5 text-sm bg-[#09090B] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:border-[#DC2626]"
             >
-              <option value="Free">Free (Individual & Prototyping)</option>
-              <option value="Team">Team (RBAC + Multi-Region)</option>
+              <option value="Unlimited">Unlimited (No Limits · Never Expires)</option>
               <option value="Enterprise">Enterprise (Compliance + Dedicated Pools)</option>
+              <option value="Team">Team (RBAC + Multi-Region)</option>
+              <option value="Free">Free (Individual &amp; Prototyping)</option>
             </select>
           </div>
 

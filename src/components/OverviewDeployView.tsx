@@ -9,6 +9,7 @@ import {
   EyeOff,
   FolderKanban,
   Globe,
+  Infinity as InfinityIcon,
   Key,
   Layers,
   Lock,
@@ -110,6 +111,8 @@ export const OverviewDeployView: React.FC<OverviewDeployViewProps> = ({
   const [revealedValues, setRevealedValues] = useState<Record<string, string>>({});
   const [envError, setEnvError] = useState<string | null>(null);
   const [savingEnv, setSavingEnv] = useState(false);
+  const [upgradingAll, setUpgradingAll] = useState(false);
+  const [upgradeNotice, setUpgradeNotice] = useState<string | null>(null);
 
   const wsProjects = activeWorkspace
     ? projects.filter((p) => p.workspaceId === activeWorkspace.id)
@@ -235,65 +238,104 @@ export const OverviewDeployView: React.FC<OverviewDeployViewProps> = ({
     }
   };
 
+  const allUnlimited =
+    workspaces.every((w) => w.plan === 'Unlimited') &&
+    projects.every((p) => p.plan === 'Unlimited') &&
+    domains.every((d) => d.sslStatus !== 'active' || d.expiresAt === null);
+
+  const handleUpgradeAllUnlimited = async () => {
+    setUpgradingAll(true);
+    setUpgradeNotice(null);
+    try {
+      await api.upgradeAllUnlimited();
+      setUpgradeNotice('All workspaces, services & TLS active on Unlimited · No Expired');
+      onRefresh();
+    } catch (err) {
+      setUpgradeNotice(err instanceof Error ? err.message : 'Upgrade failed');
+    } finally {
+      setUpgradingAll(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Workspace Management Bar (Accessible on Mobile & Desktop) */}
-      <section className="border border-zinc-800 bg-[#111114] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-            <Layers className="w-4 h-4 text-[#EF4444] shrink-0" />
-            <span className="uppercase tracking-wider">Workspace</span>
+      <section className="border border-zinc-800 bg-[#111114] rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
+              <Layers className="w-4 h-4 text-[#EF4444] shrink-0" />
+              <span className="uppercase tracking-wider">Workspace</span>
+            </div>
+            <select
+              value={activeWorkspace?.id || ''}
+              onChange={(e) => onSelectWorkspace(e.target.value)}
+              aria-label="Active workspace"
+              className="px-3 py-1.5 rounded-lg bg-[#09090B] border border-zinc-800 text-xs font-medium text-white focus:outline-none focus:border-[#DC2626]"
+            >
+              {workspaces.map((ws) => (
+                <option key={ws.id} value={ws.id}>
+                  {ws.name} ({ws.plan})
+                </option>
+              ))}
+            </select>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-400">
+              <InfinityIcon className="w-3.5 h-3.5" />
+              <span>{allUnlimited ? 'Unlimited · No Expired Active' : 'Upgrade Available'}</span>
+            </span>
           </div>
-          <select
-            value={activeWorkspace?.id || ''}
-            onChange={(e) => onSelectWorkspace(e.target.value)}
-            aria-label="Active workspace"
-            className="px-3 py-1.5 rounded-lg bg-[#09090B] border border-zinc-800 text-xs font-medium text-white focus:outline-none focus:border-[#DC2626]"
-          >
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                {ws.name} ({ws.plan})
-              </option>
-            ))}
-          </select>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenCreateWorkspace}
-            className="px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Workspace</span>
-          </button>
-          {activeWorkspace && (
-            <>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!allUnlimited && (
               <button
                 type="button"
-                onClick={() => onRequestRenameWorkspace(activeWorkspace)}
-                className="px-3 py-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                disabled={upgradingAll}
+                onClick={() => void handleUpgradeAllUnlimited()}
+                className="px-3 py-1.5 rounded-lg border border-emerald-600/60 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
-                <Pencil className="w-3.5 h-3.5" />
-                <span>Rename Workspace</span>
+                <InfinityIcon className="w-3.5 h-3.5" />
+                <span>{upgradingAll ? 'Upgrading...' : 'Upgrade Unlimited · No Expired'}</span>
               </button>
-              <button
-                type="button"
-                disabled={workspaces.length <= 1}
-                onClick={() => onRequestDeleteWorkspace(activeWorkspace)}
-                title={
-                  workspaces.length <= 1
-                    ? 'At least one workspace must remain active'
-                    : 'Delete workspace'
-                }
-                className="px-3 py-1.5 rounded-lg border border-zinc-800 hover:border-red-500/60 text-red-400 hover:text-red-300 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
-              </button>
-            </>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={onOpenCreateWorkspace}
+              className="px-3 py-1.5 rounded-lg bg-[#991B1B] hover:bg-[#B91C1C] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Workspace</span>
+            </button>
+            {activeWorkspace && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onRequestRenameWorkspace(activeWorkspace)}
+                  className="px-3 py-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 text-zinc-200 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Rename Workspace</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={workspaces.length <= 1}
+                  onClick={() => onRequestDeleteWorkspace(activeWorkspace)}
+                  title={
+                    workspaces.length <= 1
+                      ? 'At least one workspace must remain active'
+                      : 'Delete workspace'
+                  }
+                  className="px-3 py-1.5 rounded-lg border border-zinc-800 hover:border-red-500/60 text-red-400 hover:text-red-300 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        {upgradeNotice && (
+          <div className="text-xs text-emerald-400 font-mono">{upgradeNotice}</div>
+        )}
       </section>
 
       {/* 4-Column Operational KPI Strip */}
@@ -319,12 +361,12 @@ export const OverviewDeployView: React.FC<OverviewDeployViewProps> = ({
         </div>
 
         <div className="border border-zinc-800 bg-[#111114] rounded-xl p-5">
-          <div className="text-xs text-zinc-400">Account Security</div>
+          <div className="text-xs text-zinc-400">Account Security &amp; Session</div>
           <div className="mt-2 font-mono text-2xl font-semibold text-white">
-            {user.totpEnabled ? '2FA Active' : 'Password'}
+            {user.totpEnabled ? '2FA Active' : 'No Expired'}
           </div>
-          <div className="mt-1 text-xs text-zinc-400">
-            Role: <span className="capitalize text-zinc-200">{user.role}</span>
+          <div className="mt-1 text-xs text-emerald-400">
+            Role: <span className="capitalize">{user.role}</span> · Perpetual session
           </div>
         </div>
 
@@ -599,6 +641,7 @@ export const OverviewDeployView: React.FC<OverviewDeployViewProps> = ({
                       </div>
                       <div className="text-[11px] font-mono text-zinc-400 truncate">
                         {srv.serviceId} · {srv.runtime} · {runtimeBadge} · {srv.plan}
+                        {srv.plan === 'Unlimited' ? ' (No Expired)' : ''}
                       </div>
                     </div>
                   </div>

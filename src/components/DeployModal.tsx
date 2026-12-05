@@ -130,7 +130,7 @@ export const DeployModal: React.FC<DeployModalProps> = ({
   const [rootDirectory, setRootDirectory] = useState('');
   const [buildCommand, setBuildCommand] = useState(RUNTIME_DEFAULTS.Node.build);
   const [startCommand, setStartCommand] = useState(RUNTIME_DEFAULTS.Node.start);
-  const [computePlan, setComputePlan] = useState<ComputePlan>('Free');
+  const [computePlan, setComputePlan] = useState<ComputePlan>('Unlimited');
   const [selectedRegions, setSelectedRegions] = useState<string[]>(['us-east-iad']);
   const [autoDetectedMsg, setAutoDetectedMsg] = useState<string | null>(null);
 
@@ -644,7 +644,7 @@ export const DeployModal: React.FC<DeployModalProps> = ({
                     Drag and drop a ZIP archive or project files here
                   </p>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Supports iOS Files, Android File Manager, or desktop folders up to 50 MB
+                    Supports iOS Files, Android File Manager, or desktop folders up to 512 MB · 5,000 files · Never expires
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
@@ -1051,10 +1051,10 @@ export const DeployModal: React.FC<DeployModalProps> = ({
           {/* 7. Compute Plan */}
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Compute (Zero Downtime · SSH Access · Scaling · One-off jobs on paid tiers)
+              Compute (Unlimited · No Sleep · Never Expires by default)
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {(['Free', 'Starter', 'Standard', 'Pro'] as const).map((p) => (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {(['Unlimited', 'Pro', 'Standard', 'Starter', 'Free'] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
@@ -1067,7 +1067,9 @@ export const DeployModal: React.FC<DeployModalProps> = ({
                 >
                   <div className="text-xs font-semibold">{p}</div>
                   <div className="text-[11px] text-zinc-500 mt-0.5">
-                    {p === 'Free'
+                    {p === 'Unlimited'
+                      ? 'No Cap · Never Expires'
+                      : p === 'Free'
                       ? '512 MB · 0.1 CPU'
                       : p === 'Starter'
                       ? '1 GB · Zero Downtime'
