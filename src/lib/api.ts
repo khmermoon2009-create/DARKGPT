@@ -112,6 +112,15 @@ export const api = {
     request<{ deleted: boolean; id: string }>(`/api/workspaces/${id}`, {
       method: 'DELETE',
     }),
+  upgradeAllUnlimited: () =>
+    request<{
+      workspacesUpgraded: number;
+      servicesUpgraded: number;
+      domainsUpgraded: number;
+      status: string;
+    }>('/api/system/upgrade-unlimited', {
+      method: 'POST',
+    }),
 
   getProjectGroups: (workspaceId?: string) =>
     request<{ projectGroups: ProjectGroup[] }>(
