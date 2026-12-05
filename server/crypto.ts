@@ -48,18 +48,22 @@ export interface SessionPayload {
   email: string;
   role: string;
   iat: number;
-  exp: number;
+  exp: number | null;
+  noExpiry?: boolean;
 }
 
 /**
- * Issues a signed Bearer session token valid for 12 hours.
+ * Issues a signed Bearer session token.
+ * Short-lived (10m) for pending 2FA challenges; perpetual (no expiration) for authenticated operator sessions.
  */
-export function signSessionToken(payload: Omit<SessionPayload, 'iat' | 'exp'>): string {
+export function signSessionToken(payload: Omit<SessionPayload, 'iat' | 'exp' | 'noExpiry'>): string {
   const now = Math.floor(Date.now() / 1000);
+  const isChallenge = payload.role.startsWith('2fa_pending:');
   const fullPayload: SessionPayload = {
     ...payload,
     iat: now,
-    exp: now + 60 * 60 * 12,
+    exp: isChallenge ? now + 60 * 10 : null,
+    noExpiry: !isChallenge,
   };
   const encoded = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
   const sig = crypto
@@ -70,7 +74,7 @@ export function signSessionToken(payload: Omit<SessionPayload, 'iat' | 'exp'>): 
 }
 
 /**
- * Verifies an HMAC-SHA256 Bearer token and checks expiration.
+ * Verifies an HMAC-SHA256 Bearer token and checks expiration when applicable.
  */
 export function verifySessionToken(token: string): SessionPayload | null {
   const parts = token.split('.');
@@ -90,7 +94,11 @@ export function verifySessionToken(token: string): SessionPayload | null {
 
   try {
     const decoded = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
-    if (!decoded.uid || !decoded.exp) return null;
+    if (!decoded.uid) return null;
+    if (decoded.noExpiry === true && decoded.exp === null && !String(decoded.role || '').startsWith('2fa_pending:')) {
+      return decoded;
+    }
+    if (typeof decoded.exp !== 'number') return null;
     if (decoded.exp < Math.floor(Date.now() / 1000)) return null;
     return decoded;
   } catch {

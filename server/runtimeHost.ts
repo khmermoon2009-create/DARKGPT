@@ -279,7 +279,7 @@ export async function runRealProjectBuild(params: {
       ['install', '--legacy-peer-deps', '--no-audit', '--no-fund', '--prefer-offline'],
       buildRoot,
       buildEnv,
-      180_000,
+      600_000,
       (line, level) => params.onLog('Build', level, line)
     );
     if (params.isCancelled()) {
@@ -308,7 +308,7 @@ export async function runRealProjectBuild(params: {
       buildArgs,
       buildRoot,
       buildEnv,
-      120_000,
+      300_000,
       (line, level) => params.onLog('Build', level, line)
     );
     if (buildRes.code !== 0) {
@@ -643,7 +643,7 @@ export function proxyToManagedRuntime(
         method: req.method || 'GET',
         path: targetPath,
         headers,
-        timeout: 15_000,
+        timeout: 120_000,
       },
       (proxyRes) => {
         const status = proxyRes.statusCode || 200;

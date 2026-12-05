@@ -54,15 +54,15 @@ function createInitialState(): DatabaseState {
   const isoNow = now.toISOString();
   const twoHoursAgo = new Date(now.getTime() - 2 * 3600 * 1000).toISOString();
   const sixHoursAgo = new Date(now.getTime() - 6 * 3600 * 1000).toISOString();
-  const thirtyDaysAhead = new Date(now.getTime() + 78 * 24 * 3600 * 1000).toISOString();
 
   return {
+    unlimitedUpgraded: true,
     workspaces: [
       {
         id: 'ws_default',
         name: 'My Workspace',
         slug: 'my-workspace',
-        plan: 'Team',
+        plan: 'Unlimited',
         createdAt: sixHoursAgo,
         createdBy: 'system',
       },
@@ -93,7 +93,7 @@ function createInitialState(): DatabaseState {
         primaryUrl: 'https://crimson-edge-gateway.darkred.com',
         framework: 'Vite + React 19',
         runtime: 'Node',
-        plan: 'Starter',
+        plan: 'Unlimited',
         source: 'github',
         repoFullName: 'darkred-ops/crimson-edge-gateway',
         repoUrl: 'https://github.com/darkred-ops/crimson-edge-gateway',
@@ -137,7 +137,7 @@ function createInitialState(): DatabaseState {
         primaryUrl: 'https://sentinel-telemetry-api.darkred.com',
         framework: 'Node.js + Express',
         runtime: 'Node',
-        plan: 'Free',
+        plan: 'Unlimited',
         source: 'gitlab',
         repoFullName: 'darkred-ops/sentinel-telemetry-api',
         repoUrl: 'https://gitlab.com/darkred-ops/sentinel-telemetry-api',
@@ -308,7 +308,7 @@ function createInitialState(): DatabaseState {
         sslIssuer: "Let's Encrypt E5 (ECDSA P-256)",
         tlsVersion: 'TLS 1.3',
         hstsEnabled: true,
-        expiresAt: thirtyDaysAhead,
+        expiresAt: null,
         lastCheckedAt: isoNow,
         createdAt: sixHoursAgo,
       },
@@ -325,7 +325,7 @@ function createInitialState(): DatabaseState {
         sslIssuer: "Let's Encrypt E5 (ECDSA P-256)",
         tlsVersion: 'TLS 1.3',
         hstsEnabled: true,
-        expiresAt: thirtyDaysAhead,
+        expiresAt: null,
         lastCheckedAt: isoNow,
         createdAt: sixHoursAgo,
       },
@@ -492,7 +492,7 @@ function migrateDbShape(state: DatabaseState): DatabaseState {
         id: 'ws_default',
         name: 'My Workspace',
         slug: 'my-workspace',
-        plan: 'Team',
+        plan: 'Unlimited',
         createdAt: new Date().toISOString(),
         createdBy: 'system',
       },
@@ -508,9 +508,9 @@ function migrateDbShape(state: DatabaseState): DatabaseState {
     if (!p.serviceType) p.serviceType = 'web_service';
     if (!p.serviceId) p.serviceId = `srv-${crypto.randomBytes(10).toString('hex')}`;
     if (!p.runtime) p.runtime = 'Node';
-    if (!p.plan) p.plan = 'Free';
+    if (!p.plan) p.plan = 'Unlimited';
     if (p.rootDirectory === undefined) p.rootDirectory = '';
-    if (!p.buildCommand) p.buildCommand = 'npm install && npm run build';
+    if (!p.buildCommand) p.buildCommand = 'npm install --legacy-peer-deps && npm run build';
     if (!p.startCommand) p.startCommand = 'npm start';
     if (!p.healthCheckPath) p.healthCheckPath = '/api/health';
     if (p.autoDeploy === undefined) p.autoDeploy = true;
@@ -527,12 +527,28 @@ function migrateDbShape(state: DatabaseState): DatabaseState {
       d.triggerType = d.source === 'mobile_upload' ? 'Upload Deploy' : 'Auto-Deploy';
     }
     if (!d.runtime) d.runtime = 'Node';
-    if (!d.buildCommand) d.buildCommand = 'npm install && npm run build';
+    if (!d.buildCommand) d.buildCommand = 'npm install --legacy-peer-deps && npm run build';
     if (!d.startCommand) d.startCommand = 'npm start';
     if (!d.primaryUrl) {
       const fallbackSlug = matched?.slug || d.projectName.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
       d.primaryUrl = `https://${fallbackSlug}.darkred.com`;
     }
+  }
+  // Apply one-time Unlimited + No Expired upgrade across existing persisted records
+  if (!state.unlimitedUpgraded) {
+    for (const ws of state.workspaces) {
+      ws.plan = 'Unlimited';
+    }
+    for (const p of state.projects) {
+      p.plan = 'Unlimited';
+      p.autoSsl = true;
+    }
+    for (const dom of state.domains) {
+      if (dom.sslStatus === 'active') {
+        dom.expiresAt = null;
+      }
+    }
+    state.unlimitedUpgraded = true;
   }
   return state;
 }
@@ -595,7 +611,12 @@ export function getDb(): DatabaseState {
   if (fs.existsSync(DB_FILE)) {
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
-      cachedState = migrateDbShape(JSON.parse(raw) as DatabaseState);
+      const parsed = JSON.parse(raw) as DatabaseState;
+      const needsUpgradePersist = !parsed.unlimitedUpgraded;
+      cachedState = migrateDbShape(parsed);
+      if (needsUpgradePersist) {
+        saveDb(cachedState);
+      }
       return cachedState;
     } catch {
       // Fall back to fresh state if file is unreadable

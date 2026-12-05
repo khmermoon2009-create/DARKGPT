@@ -17,7 +17,7 @@ export type ServiceType =
 
 export type ServiceRuntime = 'Node' | 'Python 3' | 'Go' | 'Rust' | 'Docker' | 'Static';
 
-export type ComputePlan = 'Free' | 'Starter' | 'Standard' | 'Pro';
+export type ComputePlan = 'Free' | 'Starter' | 'Standard' | 'Pro' | 'Unlimited';
 
 export type DeploymentStatus =
   | 'queued'
@@ -34,7 +34,7 @@ export interface WorkspaceRecord {
   id: string;
   name: string;
   slug: string;
-  plan: 'Free' | 'Team' | 'Enterprise';
+  plan: 'Free' | 'Team' | 'Enterprise' | 'Unlimited';
   createdAt: string;
   createdBy: string;
 }
@@ -247,6 +247,7 @@ export interface AuditLogEntry {
 }
 
 export interface DatabaseState {
+  unlimitedUpgraded?: boolean;
   workspaces: WorkspaceRecord[];
   projectGroups: ProjectGroupRecord[];
   users: UserRecord[];
