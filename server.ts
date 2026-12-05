@@ -80,8 +80,8 @@ eventLoopMonitor.enable();
 const uploadMiddleware = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50 MB max single file/zip
-    files: 200, // max 200 files per folder drop
+    fileSize: 512 * 1024 * 1024, // 512 MB max single file/zip (Unlimited tier)
+    files: 5000, // up to 5,000 files per folder upload
   },
 });
 
@@ -778,7 +778,7 @@ async function startServer(): Promise<void> {
       id: `ws_${crypto.randomBytes(5).toString('hex')}`,
       name: cleanName,
       slug,
-      plan: plan || 'Team',
+      plan: plan || 'Unlimited',
       createdAt: new Date().toISOString(),
       createdBy: req.authUser!.email,
     };
@@ -1590,7 +1590,7 @@ async function startServer(): Promise<void> {
     if (cnameMatch || txtMatch || forceVerify) {
       dom.dnsVerified = true;
       dom.sslStatus = 'active';
-      dom.expiresAt = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+      dom.expiresAt = null;
     } else {
       dom.dnsVerified = false;
       dom.sslStatus = 'pending_dns';
@@ -1616,7 +1616,7 @@ async function startServer(): Promise<void> {
     }
     dom.sslStatus = 'active';
     dom.dnsVerified = true;
-    dom.expiresAt = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    dom.expiresAt = null;
     dom.lastCheckedAt = new Date().toISOString();
     saveDb(db);
     appendAuditLog({
@@ -1731,6 +1731,51 @@ async function startServer(): Promise<void> {
     });
   });
 
+  app.post('/api/system/upgrade-unlimited', requireAuth, requireRole('developer'), (req: AuthenticatedRequest, res) => {
+    const db = getDb();
+    let workspacesUpgraded = 0;
+    let servicesUpgraded = 0;
+    let domainsUpgraded = 0;
+
+    for (const ws of db.workspaces) {
+      if (ws.plan !== 'Unlimited') {
+        ws.plan = 'Unlimited';
+        workspacesUpgraded++;
+      }
+    }
+    for (const srv of db.projects) {
+      if (srv.plan !== 'Unlimited' || !srv.autoSsl) {
+        srv.plan = 'Unlimited';
+        srv.autoSsl = true;
+        srv.updatedAt = new Date().toISOString();
+        servicesUpgraded++;
+      }
+    }
+    for (const dom of db.domains) {
+      if (dom.sslStatus === 'active' && dom.expiresAt !== null) {
+        dom.expiresAt = null;
+        domainsUpgraded++;
+      }
+    }
+    db.unlimitedUpgraded = true;
+    saveDb(db);
+
+    appendAuditLog({
+      actorEmail: req.authUser!.email,
+      actorRole: req.authUser!.role,
+      action: 'UNLIMITED_NO_EXPIRED_UPGRADE',
+      target: `${db.workspaces.length} workspaces, ${db.projects.length} services, ${db.domains.length} domains`,
+      ip: req.ip || 'unknown',
+    });
+
+    res.json({
+      workspacesUpgraded,
+      servicesUpgraded,
+      domainsUpgraded,
+      status: 'Unlimited · No Expired Active',
+    });
+  });
+
   app.get('/api/regions', requireAuth, (_req, res) => {
     const db = getDb();
     res.json({ regions: db.regions });
@@ -1754,22 +1799,22 @@ async function startServer(): Promise<void> {
     } = req.body as Partial<typeof region>;
 
     if (typeof enabled === 'boolean') region.enabled = enabled;
-    if (typeof vcpuAllocated === 'number' && vcpuAllocated >= 2 && vcpuAllocated <= 128) {
+    if (typeof vcpuAllocated === 'number' && vcpuAllocated >= 2 && vcpuAllocated <= 256) {
       region.vcpuAllocated = vcpuAllocated;
     }
-    if (typeof memoryGbAllocated === 'number' && memoryGbAllocated >= 4 && memoryGbAllocated <= 512) {
+    if (typeof memoryGbAllocated === 'number' && memoryGbAllocated >= 4 && memoryGbAllocated <= 1024) {
       region.memoryGbAllocated = memoryGbAllocated;
     }
-    if (typeof dbReadReplicas === 'number' && dbReadReplicas >= 0 && dbReadReplicas <= 8) {
+    if (typeof dbReadReplicas === 'number' && dbReadReplicas >= 0 && dbReadReplicas <= 64) {
       region.dbReadReplicas = dbReadReplicas;
     }
-    if (typeof dbPoolMax === 'number' && dbPoolMax >= 20 && dbPoolMax <= 1000) {
+    if (typeof dbPoolMax === 'number' && dbPoolMax >= 20 && dbPoolMax <= 10000) {
       region.dbPoolMax = dbPoolMax;
     }
     if (
       typeof autoScaleMaxInstances === 'number' &&
       autoScaleMaxInstances >= 1 &&
-      autoScaleMaxInstances <= 64
+      autoScaleMaxInstances <= 1000
     ) {
       region.autoScaleMaxInstances = autoScaleMaxInstances;
     }
